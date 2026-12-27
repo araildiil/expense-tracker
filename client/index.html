@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Expense Tracker</h1>
+      <p>Total: <strong id="total">0</strong> KZT</p>
+    </header>
+
+    <p id="message" role="status" hidden></p>
+
+    <section>
+      <h2 id="form-title">New expense</h2>
+      <form id="expense-form" novalidate>
+        <label>Title <input id="title" type="text"></label>
+        <label>Amount <input id="amount" type="number" step="any"></label>
+        <label>Category <input id="category" type="text" list="categories"></label>
+        <label>Date <input id="date" type="date"></label>
+        <datalist id="categories">
+          <option value="Food"></option>
+          <option value="Transport"></option>
+          <option value="Entertainment"></option>
+          <option value="Health"></option>
+        </datalist>
+        <div class="buttons">
+          <button type="submit" id="save">Add</button>
+          <button type="button" id="cancel" class="secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Expenses</h2>
+      <div class="tools">
+        <form id="filter-form">
+          <label>Category <input id="filter" type="text" list="categories"></label>
+          <button type="submit">Filter</button>
+          <button type="button" id="reset" class="secondary">Show all</button>
+        </form>
+        <form id="find-form">
+          <label>Id <input id="find-id" type="text"></label>
+          <button type="submit">Find</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Id</th><th>Title</th><th>Amount</th><th>Category</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden>No expenses found</p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
