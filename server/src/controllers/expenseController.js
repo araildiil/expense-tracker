@@ -1,4 +1,10 @@
-import { getAllExpenses, findExpenseById } from '../models/expenseModel.js';
+import {
+  getAllExpenses,
+  findExpenseById,
+  addExpense,
+  updateExpense,
+  deleteExpense,
+} from '../models/expenseModel.js';
 
 export function getExpenses(req, res) {
   const { category } = req.query;
@@ -20,4 +26,27 @@ export function getExpenseById(req, res) {
   }
 
   return res.json(expense);
+}
+
+export function createExpense(req, res) {
+  const expense = addExpense(req.body);
+  return res.status(201).json(expense);
+}
+
+export function editExpense(req, res) {
+  const expense = updateExpense(req.expenseId, req.body);
+  if (!expense) {
+    return res.status(404).json({ message: 'Expense not found' });
+  }
+
+  return res.json(expense);
+}
+
+export function removeExpense(req, res) {
+  const deleted = deleteExpense(req.expenseId);
+  if (!deleted) {
+    return res.status(404).json({ message: 'Expense not found' });
+  }
+
+  return res.status(204).end();
 }
