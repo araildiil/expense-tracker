@@ -1,0 +1,17 @@
+{
+  "name": "expense-tracker-server",
+  "version": "1.0.0",
+  "description": "REST API for tracking personal expenses",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
