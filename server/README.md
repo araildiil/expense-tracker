@@ -5,22 +5,50 @@ Expense Tracker is a web application for adding, viewing, editing and deleting p
 Team members:
 
 - Arailym Amangeldi (leader)
-- MEMBER 2
-- MEMBER 3
+- Zhibek Kypshak
+- Mansur Saginbek
 
 ## Install and run
 
-Requires Node.js 22 or newer.
+Requires Node.js 22 or newer and PostgreSQL 16 or newer. Run all commands from the `server` folder.
+
+1. Install the packages:
 
 ```bash
 cd server
 npm ci
+```
+
+2. Create the database, its tables and sample data:
+
+```bash
+psql -U postgres -c "CREATE DATABASE expense_tracker;"
+psql -U postgres -d expense_tracker -f db/schema.sql
+psql -U postgres -d expense_tracker -f db/seed.sql
+```
+
+`schema.sql` drops and recreates the tables, and `seed.sql` replaces all rows, so running them again resets the data.
+
+3. Copy `.env.example` to `.env` and put your PostgreSQL user and password into `DATABASE_URL`:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Meaning |
+|---|---|
+| PORT | server port, 3000 by default |
+| DATABASE_URL | PostgreSQL connection string |
+
+4. Start the server:
+
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000. The server also serves the client.
 
-`npm start` runs the server without watching files. The default port is 3000, and the `PORT` environment variable changes it.
+`npm start` runs the server without watching files.
 
 ## Endpoints
 
@@ -31,6 +59,7 @@ Open http://localhost:3000. The server also serves the client.
 | POST | /api/expenses | title, amount, category, date | 201 | 400, 500 |
 | PUT | /api/expenses/:id | title, amount, category, date | 200 | 400, 404, 500 |
 | DELETE | /api/expenses/:id | none | 204 | 400, 404, 500 |
+| GET | /api/payment-methods | none | 200 | 500 |
 
 The list can be filtered by category: `/api/expenses?category=Food`.
 
@@ -41,15 +70,16 @@ Expense fields:
 - `category` - non-empty string
 - `date` - string in YYYY-MM-DD format
 
-Errors are returned as `{ "message": "..." }`. Data is stored in memory and resets when the server restarts.
+Errors are returned as `{ "message": "..." }`.
 
 ## Folder structure
 
 - `client/` - HTML, CSS and JavaScript interface
-- `server/src/` - application setup and server start
+- `server/db/` - table definitions and sample data
+- `server/src/` - application setup, server start and database connection
 - `server/src/routes/` - connects URLs to controllers
 - `server/src/controllers/` - handles requests and sends responses
-- `server/src/models/` - expense array and functions that work with it
+- `server/src/models/` - functions that work with the data
 - `server/src/middleware/` - logger, validation and error handling
 
 ## Example request
