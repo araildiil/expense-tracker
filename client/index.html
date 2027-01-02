@@ -11,7 +11,7 @@
   <main>
     <header>
       <h1>Expense Tracker</h1>
-      <p>Total: <strong id="total">0</strong> KZT</p>
+      <p>Page total: <strong id="total">0</strong> KZT</p>
     </header>
 
     <p id="message" role="status" hidden></p>
@@ -21,14 +21,9 @@
       <form id="expense-form" novalidate>
         <label>Title <input id="title" type="text"></label>
         <label>Amount <input id="amount" type="number" step="any"></label>
-        <label>Category <input id="category" type="text" list="categories"></label>
+        <label>Category <select id="category"></select></label>
+        <label>Payment method <select id="payment-method"></select></label>
         <label>Date <input id="date" type="date"></label>
-        <datalist id="categories">
-          <option value="Food"></option>
-          <option value="Transport"></option>
-          <option value="Entertainment"></option>
-          <option value="Health"></option>
-        </datalist>
         <div class="buttons">
           <button type="submit" id="save">Add</button>
           <button type="button" id="cancel" class="secondary" hidden>Cancel</button>
@@ -40,7 +35,7 @@
       <h2>Expenses</h2>
       <div class="tools">
         <form id="filter-form">
-          <label>Category <input id="filter" type="text" list="categories"></label>
+          <label>Category <select id="filter"></select></label>
           <button type="submit">Filter</button>
           <button type="button" id="reset" class="secondary">Show all</button>
         </form>
@@ -52,12 +47,17 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Id</th><th>Title</th><th>Amount</th><th>Category</th><th>Date</th><th>Actions</th></tr>
+            <tr><th>Id</th><th>Title</th><th>Amount</th><th>Category</th><th>Payment</th><th>Date</th><th>Actions</th></tr>
           </thead>
           <tbody id="list"></tbody>
         </table>
       </div>
       <p id="empty" hidden>No expenses found</p>
+      <div id="pages" class="pages">
+        <button type="button" id="prev" class="secondary">Previous</button>
+        <span id="page-info"></span>
+        <button type="button" id="next" class="secondary">Next</button>
+      </div>
     </section>
   </main>
   <script type="module" src="app.js"></script>

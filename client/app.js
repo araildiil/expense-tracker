@@ -5,7 +5,10 @@ const form = byId('expense-form');
 const list = byId('list');
 const message = byId('message');
 
+const LIMIT = 5;
+
 let editingId = null;
+let currentPage = 1;
 
 function showMessage(text, isError = false) {
   message.textContent = text;
@@ -51,9 +54,9 @@ function render(expenses) {
 
   for (const expense of expenses) {
     const row = document.createElement('tr');
-    const { id, title, amount, category, date } = expense;
+    const { id, title, amount, category, paymentMethod, date } = expense;
 
-    for (const value of [id, title, amount, category, date]) {
+    for (const value of [id, title, amount, category, paymentMethod, date]) {
       const cell = document.createElement('td');
       cell.textContent = value;
       row.append(cell);
@@ -73,17 +76,57 @@ function render(expenses) {
   byId('empty').hidden = expenses.length > 0;
 }
 
+function renderPages(page, total) {
+  const pageCount = Math.max(1, Math.ceil(total / LIMIT));
+
+  byId('page-info').textContent = `Page ${page} of ${pageCount}`;
+  byId('prev').disabled = page <= 1;
+  byId('next').disabled = page >= pageCount;
+  byId('pages').hidden = false;
+}
+
 async function loadExpenses() {
-  const category = byId('filter').value.trim();
-  const query = category ? `?${new URLSearchParams({ category })}` : '';
-  render(await request(API + query));
+  const params = new URLSearchParams({ page: currentPage, limit: LIMIT });
+  const category = byId('filter').value;
+  if (category) params.set('category', category);
+
+  const { data, page, total } = await request(`${API}?${params}`);
+
+  if (data.length === 0 && page > 1) {
+    currentPage = page - 1;
+    await loadExpenses();
+    return;
+  }
+
+  render(data);
+  renderPages(page, total);
+}
+
+function fillSelect(select, placeholder, items, getValue) {
+  select.replaceChildren(new Option(placeholder, ''));
+
+  for (const item of items) {
+    select.append(new Option(item.name, getValue(item)));
+  }
+}
+
+async function loadOptions() {
+  const [categories, paymentMethods] = await Promise.all([
+    request('/api/categories'),
+    request('/api/payment-methods'),
+  ]);
+
+  fillSelect(byId('category'), 'Choose category', categories, (item) => item.id);
+  fillSelect(byId('filter'), 'All categories', categories, (item) => item.name);
+  fillSelect(byId('payment-method'), 'Choose payment method', paymentMethods, (item) => item.id);
 }
 
 function startEdit(expense) {
   editingId = expense.id;
   byId('title').value = expense.title;
   byId('amount').value = expense.amount;
-  byId('category').value = expense.category;
+  byId('category').value = expense.categoryId;
+  byId('payment-method').value = expense.paymentMethodId;
   byId('date').value = expense.date;
   byId('form-title').textContent = `Edit expense ${expense.id}`;
   byId('save').textContent = 'Save';
@@ -104,7 +147,8 @@ async function saveExpense() {
   const expense = {
     title: byId('title').value.trim(),
     amount: Number(byId('amount').value),
-    category: byId('category').value.trim(),
+    categoryId: Number(byId('category').value),
+    paymentMethodId: Number(byId('payment-method').value),
     date: byId('date').value,
   };
 
@@ -115,6 +159,7 @@ async function saveExpense() {
   });
 
   resetForm();
+  if (!isEditing) currentPage = 1;
   await loadExpenses();
   showMessage(isEditing ? 'Expense updated' : 'Expense added');
 }
@@ -140,6 +185,7 @@ async function findExpense() {
 
   const expense = await request(`${API}/${encodeURIComponent(id)}`);
   render([expense]);
+  byId('pages').hidden = true;
   showMessage(`Expense ${expense.id} found`);
 }
 
@@ -151,6 +197,7 @@ form.addEventListener('submit', (event) => {
 byId('filter-form').addEventListener('submit', (event) => {
   event.preventDefault();
   message.hidden = true;
+  currentPage = 1;
   run(loadExpenses);
 });
 
@@ -163,9 +210,21 @@ byId('reset').addEventListener('click', () => {
   byId('filter').value = '';
   byId('find-id').value = '';
   message.hidden = true;
+  currentPage = 1;
+  run(loadExpenses);
+});
+
+byId('prev').addEventListener('click', () => {
+  currentPage -= 1;
+  run(loadExpenses);
+});
+
+byId('next').addEventListener('click', () => {
+  currentPage += 1;
   run(loadExpenses);
 });
 
 byId('cancel').addEventListener('click', resetForm);
 
+run(loadOptions);
 run(loadExpenses);
