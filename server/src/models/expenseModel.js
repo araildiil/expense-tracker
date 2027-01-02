@@ -1,37 +1,71 @@
-const expenses = [
-  { id: 1, title: 'Lunch', amount: 2500, category: 'Food', date: '2026-12-24' },
-  { id: 2, title: 'Bus ticket', amount: 120, category: 'Transport', date: '2026-12-25' },
-  { id: 3, title: 'Notebook', amount: 800, category: 'Education', date: '2026-12-26' },
-  { id: 4, title: 'Groceries', amount: 5400, category: 'Food', date: '2026-12-27' },
-];
-let nextId = 5;
+import pool from '../db.js';
 
-export function getAllExpenses() {
-  return expenses.slice();
+const selectExpenses = `
+  SELECT
+    e.id,
+    e.title,
+    e.amount,
+    e.date,
+    e.category_id AS "categoryId",
+    c.name AS category,
+    e.payment_method_id AS "paymentMethodId",
+    p.name AS "paymentMethod"
+  FROM expenses e
+  JOIN categories c ON c.id = e.category_id
+  JOIN payment_methods p ON p.id = e.payment_method_id
+`;
+
+export async function getExpensePage({ category, page, limit }) {
+  const filter = 'WHERE ($1::text IS NULL OR LOWER(c.name) = LOWER($1))';
+  const offset = (page - 1) * limit;
+
+  const rows = await pool.query(
+    `${selectExpenses} ${filter} ORDER BY e.id DESC LIMIT $2 OFFSET $3`,
+    [category, limit, offset]
+  );
+
+  const count = await pool.query(
+    `SELECT COUNT(*)::int AS total
+     FROM expenses e
+     JOIN categories c ON c.id = e.category_id
+     ${filter}`,
+    [category]
+  );
+
+  return { data: rows.rows, total: count.rows[0].total };
 }
 
-export function findExpenseById(id) {
-  return expenses.find(expense => expense.id === id);
+export async function findExpenseById(id) {
+  const result = await pool.query(`${selectExpenses} WHERE e.id = $1`, [id]);
+  return result.rows[0];
 }
 
-export function addExpense({ title, amount, category, date }) {
-  const expense = { id: nextId++, title, amount, category, date };
-  expenses.push(expense);
-  return expense;
+export async function addExpense({ title, amount, date, categoryId, paymentMethodId }) {
+  const result = await pool.query(
+    `INSERT INTO expenses (title, amount, date, category_id, payment_method_id)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING id`,
+    [title.trim(), amount, date, categoryId, paymentMethodId]
+  );
+
+  return findExpenseById(result.rows[0].id);
 }
 
-export function updateExpense(id, { title, amount, category, date }) {
-  const expense = findExpenseById(id);
-  if (!expense) return undefined;
+export async function updateExpense(id, { title, amount, date, categoryId, paymentMethodId }) {
+  const result = await pool.query(
+    `UPDATE expenses
+     SET title = $1, amount = $2, date = $3, category_id = $4, payment_method_id = $5
+     WHERE id = $6
+     RETURNING id`,
+    [title.trim(), amount, date, categoryId, paymentMethodId, id]
+  );
 
-  Object.assign(expense, { title, amount, category, date });
-  return expense;
+  if (result.rowCount === 0) return undefined;
+
+  return findExpenseById(id);
 }
 
-export function deleteExpense(id) {
-  const index = expenses.findIndex(expense => expense.id === id);
-  if (index === -1) return false;
-
-  expenses.splice(index, 1);
-  return true;
+export async function deleteExpense(id) {
+  const result = await pool.query('DELETE FROM expenses WHERE id = $1', [id]);
+  return result.rowCount > 0;
 }
